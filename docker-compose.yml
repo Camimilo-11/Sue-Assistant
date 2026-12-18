@@ -1,0 +1,41 @@
+# Sue Assistant: asistente de oficina por WhatsApp (Hermes Agent + servicios propios).
+#   servicios  fotos a PDF, impresión, correos y pendientes (servidor MCP en Python)
+#   hermes     el asistente de WhatsApp: entiende texto y notas de voz, recordatorios programados
+# Arranque:  docker compose up -d --build      (antes: .\scripts\preparar.ps1)
+name: sue-assistant
+
+services:
+  servicios:
+    build: ./servicios
+    restart: unless-stopped
+    env_file:
+      - path: .env                    # SMTP_* e IMPRESORA_*: ver .env.ejemplo
+        required: false
+    environment:
+      TZ: America/Guayaquil
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # para llegar al programa de impresión de la computadora
+    volumes:
+      - ./hermes:/opt/data            # fotos y PDF del chat (Hermes sólo entrega archivos de su caché)
+      - ./datos:/datos                # contactos, pendientes, borradores y bandejas de prueba
+
+  hermes:
+    build:
+      context: ./hermes_imagen
+      args:
+        HERMES_VERSION: ${HERMES_VERSION:-stable}
+    restart: unless-stopped
+    command: gateway run
+    environment:
+      TZ: America/Guayaquil
+    volumes:
+      - ./hermes:/opt/data            # configuración, claves y sesión de WhatsApp: NO se sube a GitHub
+      # Librerías del puente de WhatsApp en un volumen de Docker (en Windows, desde la carpeta,
+      # tardan más de 15 s en cargar y Hermes se rinde antes de conectar).
+      - hermes_puente:/opt/data/scripts/whatsapp-bridge/node_modules
+    depends_on:
+      servicios:
+        condition: service_healthy
+
+volumes:
+  hermes_puente:

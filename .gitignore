@@ -1,0 +1,11 @@
+# Claves, sesión de WhatsApp, conversaciones, fotos y PDF: nunca al repositorio
+hermes/
+.env
+datos/*
+!datos/contactos.ejemplo.json
+impresora/cola/
+*.pdf
+*.eml
+__pycache__/
+*.pyc
+.pytest_cache/
